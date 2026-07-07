@@ -68,6 +68,7 @@ fun HomeScreen(
   val activeTrip by viewModel.activeTrip.collectAsStateWithLifecycle()
   val isLogging by viewModel.isLogging.collectAsStateWithLifecycle()
   val debug by viewModel.debug.collectAsStateWithLifecycle()
+  val alertOnNextSignal by viewModel.alertOnNextSignal.collectAsStateWithLifecycle()
 
   val permissions = remember { requiredPermissions() }
   var pendingStart by remember { mutableStateOf(false) }
@@ -97,7 +98,15 @@ fun HomeScreen(
     )
 
     if (isLogging && activeTrip != null) {
-      RecordingCard(activeTrip!!, debug, onStop = { viewModel.stopLogging() })
+      RecordingCard(
+        activeTrip!!,
+        debug,
+        alertOnNextSignal,
+        onToggleSignalAlert = {
+          if (alertOnNextSignal) viewModel.cancelSignalAlert() else viewModel.armSignalAlert()
+        },
+        onStop = { viewModel.stopLogging() },
+      )
     } else {
       Button(
         onClick = { start() },
@@ -136,7 +145,13 @@ fun HomeScreen(
 }
 
 @Composable
-private fun RecordingCard(trip: Trip, debug: com.example.signalspotter.data.DebugStatus, onStop: () -> Unit) {
+private fun RecordingCard(
+  trip: Trip,
+  debug: com.example.signalspotter.data.DebugStatus,
+  alertOnNextSignal: Boolean,
+  onToggleSignalAlert: () -> Unit,
+  onStop: () -> Unit,
+) {
   // Tick once a second so the timer advances.
   var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
   LaunchedEffect(trip.id) {
@@ -185,6 +200,22 @@ private fun RecordingCard(trip: Trip, debug: com.example.signalspotter.data.Debu
         StatTile(Modifier.weight(1f), gps, "GPS fix")
       }
       Spacer(Modifier.height(16.dp))
+      OutlinedButton(
+        onClick = onToggleSignalAlert,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors =
+          ButtonDefaults.outlinedButtonColors(
+            contentColor = if (alertOnNextSignal) GreenDeep else Green
+          ),
+      ) {
+        Text(
+          if (alertOnNextSignal) "Cancel signal alert" else "Alert on next signal",
+          fontSize = 16.sp,
+          fontWeight = FontWeight.SemiBold,
+        )
+      }
+      Spacer(Modifier.height(10.dp))
       OutlinedButton(
         onClick = onStop,
         modifier = Modifier.fillMaxWidth().height(56.dp),

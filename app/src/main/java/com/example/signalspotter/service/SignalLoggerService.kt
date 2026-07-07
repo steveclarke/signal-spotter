@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import com.example.signalspotter.MainActivity
 import com.example.signalspotter.SignalSpotterApp
 import com.example.signalspotter.data.LoggedSpot
+import com.example.signalspotter.data.TrackPointPolicy
 
 /**
  * Foreground service that watches for the phone regaining cell service and logs
@@ -37,8 +38,7 @@ class SignalLoggerService : Service() {
   private var phoneStateListener: android.telephony.PhoneStateListener? = null
 
   @Volatile private var lastLocation: Location? = null
-  private var inService: Boolean = true
-  private var firstStateSeen: Boolean = false
+  private var inService: Boolean? = null
 
   private var hasTrackPoint = false
   private var lastTrackLat = 0.0
@@ -58,6 +58,8 @@ class SignalLoggerService : Service() {
 
   /** Records a breadcrumb when the fix is trustworthy and we've moved far enough. */
   private fun maybeAddTrackPoint(loc: Location) {
+    if (!TrackPointPolicy.shouldRecord(repository.trackRecordingMode.value, inService)) return
+
     // Drop low-confidence fixes at the source — this is what kills GPS spikes.
     if (loc.hasAccuracy() && loc.accuracy > TRACK_MAX_ACCURACY_M) return
     if (hasTrackPoint) {
@@ -91,6 +93,7 @@ class SignalLoggerService : Service() {
     repository.startTrip(System.currentTimeMillis())
     repository.setLogging(true)
     hasTrackPoint = false
+    inService = null
     startLocationUpdates()
     startTelephonyMonitoring()
     return START_STICKY
@@ -157,13 +160,13 @@ class SignalLoggerService : Service() {
   /** Logs a spot only on a genuine no-service -> in-service transition. */
   private fun handleServiceState(state: Int) {
     val nowInService = state == ServiceState.STATE_IN_SERVICE
-    if (!firstStateSeen) {
-      firstStateSeen = true
+    val previousInService = inService
+    if (previousInService == null) {
       inService = nowInService
       repository.onServiceStateChange(nowInService, carrierName())
       return
     }
-    if (nowInService != inService) {
+    if (nowInService != previousInService) {
       repository.onServiceStateChange(nowInService, carrierName())
       if (nowInService) {
         logCurrentSpot()

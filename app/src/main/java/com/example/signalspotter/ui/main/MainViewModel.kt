@@ -3,6 +3,7 @@ package com.example.signalspotter.ui.main
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.signalspotter.SignalSpotterApp
+import com.example.signalspotter.data.TrackRecordingMode
 import com.example.signalspotter.service.SignalLoggerService
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -13,6 +14,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val isLogging = repository.isLogging
   val debug = repository.debug
   val alertOnNextSignal = repository.alertOnNextSignal
+  val trackRecordingMode = repository.trackRecordingMode
 
   fun startLogging() = SignalLoggerService.start(getApplication())
 
@@ -21,6 +23,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   fun armSignalAlert() = repository.armSignalAlert()
 
   fun cancelSignalAlert() = repository.cancelSignalAlert()
+
+  fun setTrackRecordingMode(mode: TrackRecordingMode) = repository.setTrackRecordingMode(mode)
 
   fun rename(id: Long, label: String?) = repository.rename(id, label)
 

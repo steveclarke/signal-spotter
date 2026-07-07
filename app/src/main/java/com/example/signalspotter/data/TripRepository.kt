@@ -30,6 +30,9 @@ class TripRepository(context: Context) {
   private val _debug = MutableStateFlow(DebugStatus())
   val debug: StateFlow<DebugStatus> = _debug.asStateFlow()
 
+  private val signalAlert = SignalAlertState()
+  val alertOnNextSignal: StateFlow<Boolean> = signalAlert.armed
+
   init {
     val loaded =
       runCatching {
@@ -73,6 +76,7 @@ class TripRepository(context: Context) {
 
   @Synchronized
   fun startTrip(nowMillis: Long) {
+    signalAlert.cancel()
     val finalized =
       _trips.value.map {
         if (it.isActive)
@@ -104,8 +108,19 @@ class TripRepository(context: Context) {
 
   @Synchronized
   fun endActiveTrip(nowMillis: Long) {
+    signalAlert.cancel()
     commit(_trips.value.map { if (it.isActive) it.copy(endedAtMillis = nowMillis) else it })
   }
+
+  fun armSignalAlert() {
+    signalAlert.arm()
+  }
+
+  fun cancelSignalAlert() {
+    signalAlert.cancel()
+  }
+
+  fun consumeSignalAlert(): Boolean = signalAlert.consumeIfArmed()
 
   @Synchronized
   fun rename(id: Long, label: String?) {

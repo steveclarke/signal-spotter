@@ -12,10 +12,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val activeTrip = repository.activeTrip
   val isLogging = repository.isLogging
   val debug = repository.debug
+  val alertOnNextSignal = repository.alertOnNextSignal
 
   fun startLogging() = SignalLoggerService.start(getApplication())
 
   fun stopLogging() = SignalLoggerService.stop(getApplication())
+
+  fun armSignalAlert() = repository.armSignalAlert()
+
+  fun cancelSignalAlert() = repository.cancelSignalAlert()
 
   fun rename(id: Long, label: String?) = repository.rename(id, label)
 

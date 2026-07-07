@@ -165,7 +165,10 @@ class SignalLoggerService : Service() {
     }
     if (nowInService != inService) {
       repository.onServiceStateChange(nowInService, carrierName())
-      if (nowInService) logCurrentSpot()
+      if (nowInService) {
+        logCurrentSpot()
+        if (repository.consumeSignalAlert()) postSignalAlertNotification()
+      }
     }
     inService = nowInService
   }
@@ -205,11 +208,7 @@ class SignalLoggerService : Service() {
 
   private fun buildNotification(): Notification {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      manager.createNotificationChannel(
-        NotificationChannel(CHANNEL_ID, "Signal logging", NotificationManager.IMPORTANCE_LOW)
-      )
-    }
+    ensureNotificationChannels(manager)
     val tapIntent =
       PendingIntent.getActivity(
         this,
@@ -217,7 +216,7 @@ class SignalLoggerService : Service() {
         Intent(this, MainActivity::class.java),
         PendingIntent.FLAG_IMMUTABLE,
       )
-    return NotificationCompat.Builder(this, CHANNEL_ID)
+    return NotificationCompat.Builder(this, LOGGING_CHANNEL_ID)
       .setContentTitle("Signal Spotter is logging")
       .setContentText("Watching for cell signal. Tap to open and stop.")
       .setSmallIcon(android.R.drawable.ic_menu_mylocation)
@@ -226,9 +225,58 @@ class SignalLoggerService : Service() {
       .build()
   }
 
+  private fun postSignalAlertNotification() {
+    if (!hasNotificationPermission()) return
+    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    ensureNotificationChannels(manager)
+    val tapIntent =
+      PendingIntent.getActivity(
+        this,
+        1,
+        Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE,
+      )
+    val notification =
+      NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+        .setContentTitle("Signal detected")
+        .setContentText("Your phone has cell service again.")
+        .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+        .setContentIntent(tapIntent)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .build()
+    manager.notify(ALERT_NOTIFICATION_ID, notification)
+  }
+
+  private fun hasNotificationPermission(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
+  private fun ensureNotificationChannels(manager: NotificationManager) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    manager.createNotificationChannel(
+      NotificationChannel(
+        LOGGING_CHANNEL_ID,
+        "Signal logging",
+        NotificationManager.IMPORTANCE_LOW,
+      )
+    )
+    manager.createNotificationChannel(
+      NotificationChannel(
+          ALERT_CHANNEL_ID,
+          "Signal alerts",
+          NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        .apply { description = "One-shot alerts when cell signal comes back." }
+    )
+  }
+
   companion object {
-    private const val CHANNEL_ID = "signal_logging"
+    private const val LOGGING_CHANNEL_ID = "signal_logging"
+    private const val ALERT_CHANNEL_ID = "signal_alerts"
     private const val NOTIFICATION_ID = 1
+    private const val ALERT_NOTIFICATION_ID = 2
     private const val LOCATION_INTERVAL_MS = 3000L
     private const val TRACK_MIN_DISTANCE_M = 12f
     private const val TRACK_MAX_ACCURACY_M = 25f

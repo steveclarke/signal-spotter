@@ -9,7 +9,11 @@ import java.time.format.DateTimeFormatter
 object GpxExporter {
   private val iso = DateTimeFormatter.ISO_INSTANT
 
-  fun build(spots: List<LoggedSpot>, track: List<TrackPoint> = emptyList()): String {
+  fun build(
+    spots: List<LoggedSpot>,
+    track: List<TrackPoint> = emptyList(),
+    includeTrack: Boolean = true,
+  ): String {
     val sb = StringBuilder()
     sb.append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
     sb.append(
@@ -31,7 +35,7 @@ object GpxExporter {
         .append('\n')
       sb.append("  </wpt>").append('\n')
     }
-    if (track.size >= 2) {
+    if (includeTrack && track.size >= 2) {
       sb.append("  <trk>").append('\n')
       sb.append("    <name>Path travelled</name>").append('\n')
       sb.append("    <trkseg>").append('\n')

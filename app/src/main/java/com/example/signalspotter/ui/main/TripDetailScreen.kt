@@ -53,6 +53,7 @@ fun TripDetailScreen(
   val context = LocalContext.current
   var showMap by remember { mutableStateOf(true) }
   var menuOpen by remember { mutableStateOf(false) }
+  var exportMenuOpen by remember { mutableStateOf(false) }
   var showRename by remember { mutableStateOf(false) }
   var showDelete by remember { mutableStateOf(false) }
 
@@ -131,14 +132,33 @@ fun TripDetailScreen(
       Modifier.fillMaxWidth().padding(18.dp),
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Button(
-        onClick = { shareTripAsGpx(context, trip, trip.displayTitle()) },
-        enabled = trip.spots.isNotEmpty() || trip.track.isNotEmpty(),
-        modifier = Modifier.weight(1f).height(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Green),
-      ) {
-        Text("Export GPX", fontWeight = FontWeight.SemiBold)
+      Box(Modifier.weight(1f)) {
+        Button(
+          onClick = { exportMenuOpen = true },
+          enabled = trip.spots.isNotEmpty() || trip.track.isNotEmpty(),
+          modifier = Modifier.fillMaxWidth().height(48.dp),
+          shape = RoundedCornerShape(12.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = Green),
+        ) {
+          Text("Export GPX", fontWeight = FontWeight.SemiBold)
+        }
+        DropdownMenu(expanded = exportMenuOpen, onDismissRequest = { exportMenuOpen = false }) {
+          DropdownMenuItem(
+            text = { Text("Path and points") },
+            onClick = {
+              exportMenuOpen = false
+              shareTripAsGpx(context, trip, trip.displayTitle())
+            },
+          )
+          DropdownMenuItem(
+            text = { Text("Points only") },
+            enabled = trip.spots.isNotEmpty(),
+            onClick = {
+              exportMenuOpen = false
+              shareTripAsGpx(context, trip, trip.displayTitle(), includeTrack = false)
+            },
+          )
+        }
       }
       OutlinedButton(
         onClick = { showRename = true },

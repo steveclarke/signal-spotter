@@ -22,7 +22,7 @@ set -euo pipefail
 #
 # REQUIREMENTS
 # ------------
-#   - Run from the repo root, on the `main` branch, with a clean working tree
+#   - Run from the repo root, on the `master` branch, with a clean working tree
 #   - `gh` authenticated (gh auth status)
 #   - Android SDK reachable by ./gradlew (local.properties sdk.dir)
 #
@@ -38,7 +38,7 @@ nc='\033[0m'
 # Configuration
 GRADLE_FILE="app/build.gradle.kts"
 APK_BUILT="app/build/outputs/apk/debug/app-debug.apk"
-MAIN_BRANCH="main"
+MAIN_BRANCH="master"
 
 VERSION=""
 VERSION_CODE=""

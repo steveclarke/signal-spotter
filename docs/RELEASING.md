@@ -22,7 +22,7 @@ That script is the only supported way to release — don't hand-run the steps.
 
 ## Preconditions (the script checks these and stops if unmet)
 
-- Run from the repo root, on `main`, with a clean working tree.
+- Run from the repo root, on `master`, with a clean working tree.
 - `gh` installed and authenticated (`gh auth status`).
 - Android SDK reachable by `./gradlew` (via `local.properties` `sdk.dir`).
 - The tag / release doesn't already exist.

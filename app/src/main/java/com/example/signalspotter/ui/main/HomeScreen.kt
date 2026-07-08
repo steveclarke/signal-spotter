@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.signalspotter.data.TrackRecordingMode
 import com.example.signalspotter.data.Trip
 import kotlinx.coroutines.delay
 
@@ -69,6 +70,7 @@ fun HomeScreen(
   val isLogging by viewModel.isLogging.collectAsStateWithLifecycle()
   val debug by viewModel.debug.collectAsStateWithLifecycle()
   val alertOnNextSignal by viewModel.alertOnNextSignal.collectAsStateWithLifecycle()
+  val trackRecordingMode by viewModel.trackRecordingMode.collectAsStateWithLifecycle()
 
   val permissions = remember { requiredPermissions() }
   var pendingStart by remember { mutableStateOf(false) }
@@ -102,9 +104,11 @@ fun HomeScreen(
         activeTrip!!,
         debug,
         alertOnNextSignal,
+        trackRecordingMode,
         onToggleSignalAlert = {
           if (alertOnNextSignal) viewModel.cancelSignalAlert() else viewModel.armSignalAlert()
         },
+        onTrackRecordingModeChange = viewModel::setTrackRecordingMode,
         onStop = { viewModel.stopLogging() },
       )
     } else {
@@ -118,6 +122,11 @@ fun HomeScreen(
         Spacer(Modifier.size(10.dp))
         Text("Start a trip", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
       }
+      Spacer(Modifier.height(12.dp))
+      TrackModeToggle(
+        trackRecordingMode,
+        onChange = viewModel::setTrackRecordingMode,
+      )
       Spacer(Modifier.height(12.dp))
       Text(
         "Not recording — tap Start before you head out.",
@@ -149,7 +158,9 @@ private fun RecordingCard(
   trip: Trip,
   debug: com.example.signalspotter.data.DebugStatus,
   alertOnNextSignal: Boolean,
+  trackRecordingMode: TrackRecordingMode,
   onToggleSignalAlert: () -> Unit,
+  onTrackRecordingModeChange: (TrackRecordingMode) -> Unit,
   onStop: () -> Unit,
 ) {
   // Tick once a second so the timer advances.
@@ -200,6 +211,11 @@ private fun RecordingCard(
         StatTile(Modifier.weight(1f), gps, "GPS fix")
       }
       Spacer(Modifier.height(16.dp))
+      TrackModeToggle(
+        trackRecordingMode,
+        onChange = onTrackRecordingModeChange,
+      )
+      Spacer(Modifier.height(10.dp))
       OutlinedButton(
         onClick = onToggleSignalAlert,
         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -225,6 +241,63 @@ private fun RecordingCard(
         Text("Stop & save trip", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
       }
     }
+  }
+}
+
+@Composable
+private fun TrackModeToggle(
+  mode: TrackRecordingMode,
+  onChange: (TrackRecordingMode) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier.fillMaxWidth()) {
+    Text(
+      "Track",
+      fontWeight = FontWeight.SemiBold,
+      fontSize = 14.sp,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(bottom = 8.dp),
+    )
+    Row(
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color(0xFFECECEB))
+        .padding(4.dp)
+    ) {
+      TrackModeButton(
+        "Full route",
+        active = mode == TrackRecordingMode.FULL_ROUTE,
+        modifier = Modifier.weight(1f),
+      ) {
+        onChange(TrackRecordingMode.FULL_ROUTE)
+      }
+      TrackModeButton(
+        "Signal only",
+        active = mode == TrackRecordingMode.SIGNAL_ONLY,
+        modifier = Modifier.weight(1f),
+      ) {
+        onChange(TrackRecordingMode.SIGNAL_ONLY)
+      }
+    }
+  }
+}
+
+@Composable
+private fun TrackModeButton(label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+  Box(
+    modifier
+      .height(40.dp)
+      .clip(RoundedCornerShape(9.dp))
+      .background(if (active) Color.White else Color.Transparent)
+      .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      label,
+      fontWeight = FontWeight.SemiBold,
+      fontSize = 14.sp,
+      color = if (active) Color(0xFF18181B) else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

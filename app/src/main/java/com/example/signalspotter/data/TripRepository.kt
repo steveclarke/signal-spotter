@@ -16,6 +16,7 @@ import java.io.File
 class TripRepository(context: Context) {
   private val file = File(context.filesDir, "trips.json")
   private val legacyFile = File(context.filesDir, "spots.json")
+  private val preferences = context.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE)
   private val json = Json { ignoreUnknownKeys = true }
 
   private val _trips = MutableStateFlow<List<Trip>>(emptyList())
@@ -29,6 +30,12 @@ class TripRepository(context: Context) {
 
   private val _debug = MutableStateFlow(DebugStatus())
   val debug: StateFlow<DebugStatus> = _debug.asStateFlow()
+
+  private val _trackRecordingMode =
+    MutableStateFlow(
+      TrackRecordingMode.fromPreference(preferences.getString(KEY_TRACK_RECORDING_MODE, null))
+    )
+  val trackRecordingMode: StateFlow<TrackRecordingMode> = _trackRecordingMode.asStateFlow()
 
   private val signalAlert = SignalAlertState()
   val alertOnNextSignal: StateFlow<Boolean> = signalAlert.armed
@@ -122,6 +129,11 @@ class TripRepository(context: Context) {
 
   fun consumeSignalAlert(): Boolean = signalAlert.consumeIfArmed()
 
+  fun setTrackRecordingMode(mode: TrackRecordingMode) {
+    _trackRecordingMode.value = mode
+    preferences.edit().putString(KEY_TRACK_RECORDING_MODE, mode.preferenceValue).apply()
+  }
+
   @Synchronized
   fun rename(id: Long, label: String?) {
     val clean = label?.trim()?.takeIf { it.isNotEmpty() }
@@ -159,6 +171,11 @@ class TripRepository(context: Context) {
 
   fun resetDebug() {
     _debug.value = DebugStatus()
+  }
+
+  private companion object {
+    const val SETTINGS_NAME = "signal_spotter_settings"
+    const val KEY_TRACK_RECORDING_MODE = "track_recording_mode"
   }
 }
 
